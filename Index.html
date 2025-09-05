@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Poin Siswa - MAS PPIQ Ciomas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        .sidebar-link.active { background-color: #3b82f6; color: white; }
+        .sidebar-link.active svg { color: white; }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        [x-cloak] { display: none !important; }
+        .dashboard-shortcut { cursor: pointer; }
+        #logo-preview, #sidebar-logo, #login-logo { object-fit: cover; }
+        .modal { display: none; }
+        .modal.flex { display: flex; }
+        #login-container-wrapper {
+            background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://images.unsplash.com/photo-1593083753443-a2a8a305a4a5?q=80&w=1932&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+        }
+        .skeleton-loader {
+            background-color: #e2e8f0;
+            border-radius: 0.25rem;
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            50% { opacity: .5; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+
+    <!-- Wrapper to control visibility -->
+    <div id="app-wrapper">
+        <!-- Login Container -->
+        <div id="login-container-wrapper" class="flex items-center justify-center min-h-screen">
+            <div id="login-container" class="w-full max-w-md p-8 space-y-6 bg-white rounded-lg shadow-xl">
+                <div class="text-center">
+                    <img id="login-logo" src="https://placehold.co/80x80/3b82f6/ffffff?text=MAS" alt="Logo Sekolah" class="w-20 h-20 mx-auto mb-4 rounded-full border-4 border-white shadow-md">
+                    <h2 class="text-2xl font-bold text-gray-900">E-Poin Siswa</h2>
+                    <p class="text-sm text-gray-600">MAS PPIQ Ciomas, Bogor</p>
+                </div>
+                <form id="login-form" class="space-y-6">
+                    <div>
+                        <label for="username" class="text-sm font-medium text-gray-700">Username</label>
+                        <input id="username" name="username" type="text" autocomplete="username" required class="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Masukkan username">
+                    </div>
+                    <div>
+                        <label for="password" class="text-sm font-medium text-gray-700">Password</label>
+                        <input id="password" name="password" type="password" autocomplete="current-password" required class="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="••••••••">
+                    </div>
+                    <div id="login-error" class="text-sm text-center text-red-600 hidden">Username atau password salah.</div>
+                    <div>
+                        <button type="submit" id="login-submit-btn" class="w-full px-4 py-2 font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400 disabled:cursor-wait" disabled>
+                            Memuat Aplikasi...
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- App Container (Hidden by default) -->
+        <div id="app-container" class="hidden h-screen">
+            <div class="flex h-full bg-slate-100 relative">
+                <!-- Sidebar Overlay -->
+                <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-10 hidden md:hidden"></div>
+                <!-- Sidebar -->
+                <aside id="sidebar" class="w-64 h-full flex-shrink-0 bg-slate-800 text-slate-200 flex flex-col transition-transform duration-300 ease-in-out absolute md:relative z-20 md:translate-x-0 -translate-x-full">
+                    <div class="h-16 flex items-center justify-center px-4 border-b border-slate-700">
+                        <img src="https://placehold.co/40x40/3b82f6/ffffff?text=E-P" alt="Logo Sekolah" class="w-10 h-10 rounded-full mr-3" id="sidebar-logo">
+                        <span class="text-lg font-bold">E-Poin Siswa</span>
+                    </div>
+                    <nav id="sidebar-nav" class="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
+                        <!-- Nav items will be dynamically shown/hidden by role -->
+                        <a href="#" class="sidebar-link active flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors" data-target="dashboard" data-roles="Admin,Guru,Siswa"> <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3"></i> Dashboard </a>
+                        <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors" data-target="laporan-semester" data-roles="Admin,Guru"> <i data-lucide="file-text" class="w-5 h-5 mr-3"></i> Laporan Semester </a>
+                        <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors" data-target="rekap-poin" data-roles="Admin,Guru"> <i data-lucide="trending-up" class="w-5 h-5 mr-3"></i> Rekap Poin Siswa </a>
+                        <div x-data="{ open: false }" data-roles="Admin,Guru">
+                            <button @click="open = !open" class="w-full flex items-center justify-between px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors">
+                                <span class="flex items-center"><i data-lucide="edit" class="w-5 h-5 mr-3"></i> Transaksi Akademik</span>
+                                <i data-lucide="chevron-down" class="w-5 h-5 transition-transform" :class="{'rotate-180': open}"></i>
+                            </button>
+                            <div x-show="open" x-collapse class="pl-4 mt-1 space-y-1">
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="input-pelanggaran" data-roles="Admin,Guru"> <i data-lucide="user-x" class="w-4 h-4 mr-3"></i> Input Pelanggaran </a>
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="input-prestasi" data-roles="Admin,Guru"> <i data-lucide="user-check" class="w-4 h-4 mr-3"></i> Input Prestasi </a>
+                            </div>
+                        </div>
+                        <div x-data="{ open: true }" data-roles="Admin">
+                             <button @click="open = !open" class="w-full flex items-center justify-between px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors">
+                                <span class="flex items-center"><i data-lucide="database" class="w-5 h-5 mr-3"></i> Manajemen Data</span>
+                                <i data-lucide="chevron-down" class="w-5 h-5 transition-transform" :class="{'rotate-180': open}"></i>
+                            </button>
+                            <div x-show="open" x-collapse class="pl-4 mt-1 space-y-1">
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="data-academic-year" data-roles="Admin"> <i data-lucide="calendar" class="w-4 h-4 mr-3"></i> Data Tahun Ajaran </a>
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="data-major" data-roles="Admin"> <i data-lucide="book-marked" class="w-4 h-4 mr-3"></i> Data Jurusan </a>
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="data-student" data-roles="Admin"> <i data-lucide="users" class="w-4 h-4 mr-3"></i> Data Siswa </a>
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="data-teacher" data-roles="Admin"> <i data-lucide="contact" class="w-4 h-4 mr-3"></i> Data Guru </a>
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="data-kelas" data-roles="Admin"> <i data-lucide="school" class="w-4 h-4 mr-3"></i> Data Kelas </a>
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="data-violation" data-roles="Admin"> <i data-lucide="shield-alert" class="w-4 h-4 mr-3"></i> Jenis Pelanggaran </a>
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="data-achievement" data-roles="Admin"> <i data-lucide="award" class="w-4 h-4 mr-3"></i> Jenis Prestasi </a>
+                            </div>
+                        </div>
+                        <div x-data="{ open: false }" data-roles="Admin">
+                            <button @click="open = !open" class="w-full flex items-center justify-between px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors">
+                                <span class="flex items-center"><i data-lucide="settings-2" class="w-5 h-5 mr-3"></i> Pengaturan Sistem</span>
+                                <i data-lucide="chevron-down" class="w-5 h-5 transition-transform" :class="{'rotate-180': open}"></i>
+                            </button>
+                            <div x-show="open" x-collapse class="pl-4 mt-1 space-y-1">
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="setting-display" data-roles="Admin"> <i data-lucide="image" class="w-4 h-4 mr-3"></i> Tampilan & Logo </a>
+                                <a href="#" class="sidebar-link flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-700 transition-colors text-sm" data-target="kelola-akun" data-roles="Admin"> <i data-lucide="users-cog" class="w-4 h-4 mr-3"></i> Kelola Akun User </a>
+                            </div>
+                        </div>
+                    </nav>
+                    <div class="p-4 border-t border-slate-700">
+                        <button id="logout-btn" class="flex items-center w-full px-4 py-2.5 text-left rounded-lg hover:bg-slate-700 transition-colors">
+                            <i data-lucide="log-out" class="w-5 h-5 mr-3"></i> Logout
+                        </button>
+                    </div>
+                </aside>
+    
+                <!-- Main content -->
+                <div id="main-panel" class="flex-1 flex flex-col overflow-hidden transition-all duration-300 ease-in-out">
+                    <header class="h-16 flex items-center justify-between px-6 bg-white border-b border-slate-200 flex-shrink-0">
+                        <div class="flex items-center">
+                            <button id="sidebar-toggle-btn" class="p-2 mr-2 rounded-md hover:bg-slate-100">
+                                <i data-lucide="menu" class="w-6 h-6 text-slate-600"></i>
+                            </button>
+                            <h1 class="text-xl font-semibold text-slate-800" id="page-title">Dashboard</h1>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div id="header-academic-year-selector-container" class="items-center space-x-2 hidden">
+                               <label class="text-sm text-slate-600">T.A Aktif:</label>
+                               <select id="header-academic-year-select" class="text-sm font-semibold text-blue-600 border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"></select>
+                            </div>
+                             <span id="header-academic-year-display" class="text-sm text-slate-600 hidden">T.A Aktif: <span class="font-semibold text-blue-600"></span></span>
+                            <div class="flex items-center space-x-3">
+                                <img src="https://placehold.co/40x40/7e22ce/ffffff?text=A" alt="Admin Avatar" class="w-10 h-10 rounded-full" id="user-avatar">
+                                <div>
+                                    <p class="font-semibold text-slate-700 text-sm" id="user-name">Nama Pengguna</p>
+                                    <p class="text-xs text-slate-500 capitalize" id="user-role">Role</p>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+    
+                    <main id="main-content" class="flex-1 overflow-x-hidden overflow-y-auto p-6">
+                        <div id="dashboard" class="content-section active"></div>
+                        <div id="laporan-semester" class="content-section"></div>
+                        <div id="rekap-poin" class="content-section"></div>
+                        <div id="setting-display" class="content-section"></div>
+                        <div id="data-student" class="content-section data-table-container"></div>
+                        <div id="data-teacher" class="content-section data-table-container"></div>
+                        <div id="data-kelas" class="content-section data-table-container"></div>
+                        <div id="data-violation" class="content-section data-table-container"></div>
+                        <div id="data-achievement" class="content-section data-table-container"></div>
+                        <div id="input-pelanggaran" class="content-section data-table-container"></div>
+                        <div id="input-prestasi" class="content-section data-table-container"></div>
+                        <div id="kelola-akun" class="content-section data-table-container"></div>
+                        <div id="data-academic-year" class="content-section data-table-container"></div>
+                        <div id="data-major" class="content-section data-table-container"></div>
+                    </main>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Modals -->
+        <div id="form-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4">
+                <div class="flex items-center justify-between p-4 border-b">
+                    <h3 class="text-lg font-medium text-gray-900" id="form-modal-title">Formulir Data</h3>
+                    <button id="form-modal-close-btn" class="text-gray-400 hover:text-gray-600">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+                <form id="modal-form" class="p-6 space-y-4">
+                    <div id="form-modal-body"></div>
+                    <div class="flex justify-end pt-4 space-x-2">
+                        <button type="button" id="form-modal-cancel-btn" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Batal</button>
+                        <button type="submit" id="form-modal-save-btn" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div id="confirm-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50"> <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4"> <div class="flex items-start"> <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10"> <i data-lucide="alert-triangle" class="h-6 w-6 text-red-600"></i> </div> <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left"> <h3 class="text-lg leading-6 font-medium text-gray-900" id="confirm-modal-title">Konfirmasi</h3> <div class="mt-2"><p class="text-sm text-gray-500" id="confirm-modal-body"></p></div> </div> </div> <div class="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse"> <button type="button" id="confirm-modal-confirm-btn" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 sm:ml-3 sm:w-auto sm:text-sm">Ya</button> <button type="button" id="confirm-modal-cancel-btn" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:w-auto sm:text-sm">Batal</button> </div> </div> </div>
+        
+        <div id="ai-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4">
+                <div class="flex items-center justify-between p-4 border-b">
+                    <h3 class="text-lg font-medium text-gray-900 flex items-center gap-2" id="ai-modal-title"><i data-lucide="brain-circuit" class="w-6 h-6 text-purple-600"></i> Analisis & Tindak Lanjut AI</h3>
+                    <button id="ai-modal-close-btn" class="text-gray-400 hover:text-gray-600">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+                <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                    <div id="ai-modal-body">
+                        <!-- AI Content will be injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    
+        <div id="toast" class="fixed top-5 right-5 bg-green-500 text-white py-2 px-5 rounded-lg shadow-lg opacity-0 -translate-y-12 transition-all duration-300 z-[100]"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // --- GLOBAL VARIABLES & CONFIG ---
+        const LOGGED_IN_USER_KEY = 'ePoinSiswaUser_v12_final';
+        const LOCAL_LOGO_KEY = 'ePoinSiswaLogo_v12';
+
+        let appData = {};
+        let currentUser = null; 
+        let currentEditId = null; 
+        let currentModuleKey = null;
+        let db;
+        let auth;
+        let currentView = 'dashboard';
+        const collectionListeners = {};
+        let isDataSeeding = false;
+
+        // --- DEFAULT DATA FOR SEEDING ---
+        const getDefaultData = () => ({
+            students: [ { id: '1011', name: 'Budi Santoso', classId: 'XII-IPA-1'}, { id: '1012', name: 'Citra Lestari', classId: 'XII-IPS-2'} ],
+            teachers: [ { id: '19850101', name: 'Dr. Suryo Prakoso', title: 'S.Pd, M.Pd'}, { id: '19900315', name: 'Indah Permatasari', title: 'S.Kom'} ],
+            classes: [ { id: 'XII-IPA-1', name: 'XII IPA 1', homeroomTeacherId: '19850101', majorId: 'IPA'}, { id: 'XII-IPS-2', name: 'XII IPS 2', homeroomTeacherId: '19900315', majorId: 'IPS'} ],
+            violationTypes: [ { id: 'vt_1', name: 'Terlambat', points: 5 }, { id: 'vt_2', name: 'Seragam tidak lengkap', points: 10 } ],
+            achievementTypes: [ { id: 'at_1', name: 'Juara Cerdas Cermat', points: 50 }, { id: 'at_2', name: 'Juara OSN Provinsi', points: 75 } ],
+            violationRecords: [ { id: 'vr_1', studentId: '1012', violationTypeId: 'vt_1', date: '2024-09-01' } ],
+            achievementRecords: [ { id: 'ar_1', studentId: '1011', achievementTypeId: 'at_1', date: '2024-09-05' } ],
+            users: [ { id: 'us_1', name: 'Admin Utama', username: 'admin', role: 'Admin', password: 'password123' }, { id: 'us_2', name: 'Dr. Suryo Prakoso', username: 'suryo.p', role: 'Guru', password: 'password123', teacherId: '19850101' }, { id: 'us_3', name: 'Budi Santoso', username: 'budi.s', role: 'Siswa', password: 'password123', studentId: '1011' }, ],
+            academicYears: [ {id: '2024-2025', name: '2024/2025'}, {id: '2023-2024', name: '2023/2024'}],
+            majors: [{id: 'IPA', name: 'Ilmu Pengetahuan Alam'}, {id: 'IPS', name: 'Ilmu Pengetahuan Sosial'}],
+            settings: [ { id: 'main', activeAcademicYear: '2024-2025' } ]
+        });
+
+        // ----- FIRESTORE API -----
+        let API;
+        
+        // ----- UI HELPERS -----
+        const showToast = (message, isError = false) => { const t = document.getElementById('toast'); t.textContent = message; t.className = `fixed top-5 right-5 text-white py-2 px-5 rounded-lg shadow-lg transition-all duration-300 z-[100] ${isError ? 'bg-red-500' : 'bg-green-500'}`; t.classList.remove('opacity-0','-translate-y-12'); setTimeout(()=>t.classList.add('opacity-0','-translate-y-12'), 3000); };
+        const showConfirmModal = (title, body, onConfirm) => { document.getElementById('confirm-modal-title').textContent = title; document.getElementById('confirm-modal-body').textContent = body; document.getElementById('confirm-modal').classList.add('flex'); document.getElementById('confirm-modal-confirm-btn').onclick = () => {onConfirm(); hideConfirmModal();}; };
+        const hideConfirmModal = () => document.getElementById('confirm-modal').classList.remove('flex');
+        const showFormModal = (moduleKey, editId = null) => {
+            currentModuleKey = moduleKey;
+            currentEditId = editId;
+            const config = tableConfigs[moduleKey];
+            const data = editId ? API.getById(config.module, editId) : {};
+            document.getElementById('form-modal-title').textContent = `${editId ? 'Edit' : 'Tambah'} ${config.title.replace('Manajemen ','')}`;
+            document.getElementById('form-modal-body').innerHTML = config.formFields(data);
+            document.getElementById('form-modal').classList.add('flex');
+            lucide.createIcons();
+        };
+        const hideFormModal = () => document.getElementById('form-modal').classList.remove('flex');
+        const showAiModal = () => document.getElementById('ai-modal').classList.add('flex');
+        const hideAiModal = () => document.getElementById('ai-modal').classList.remove('flex');
+
+        // ----- RENDERERS & CORE LOGIC -----
+        const contentRenderer = {};
+        const tableConfigs = {};
+
+        const calculateStudentPoints = (studentId) => {
+            const achievementPoints = (appData.achievementRecords || []).filter(r => r.studentId === studentId).reduce((sum, r) => sum + (Number(API.getById('achievementTypes', r.achievementTypeId)?.points) || 0), 0);
+            const violationPoints = (appData.violationRecords || []).filter(r => r.studentId === studentId).reduce((sum, r) => sum + (Number(API.getById('violationTypes', r.violationTypeId)?.points) || 0), 0);
+            return { achievement: achievementPoints, violation: violationPoints, net: achievementPoints - violationPoints };
+        };
+
+        const renderCurrentView = () => {
+            if (isDataSeeding) return;
+            const section = document.getElementById(currentView);
+            if (!section) return;
+            const rendererName = `render${currentView.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('')}`;
+            if (contentRenderer[rendererName]) {
+                section.innerHTML = contentRenderer[rendererName]();
+            } else if (tableConfigs[currentView]) {
+                section.innerHTML = contentRenderer.renderDataTablePage(tableConfigs[currentView]);
+            }
+            lucide.createIcons();
+        };
+        
+        Object.assign(contentRenderer, {
+            renderDashboard: () => {
+                if (!currentUser) return '<div class="text-center text-slate-500">Memuat sesi pengguna...</div>';
+                if(currentUser.role==='Siswa'){ 
+                    const s=API.getById('students',currentUser.studentId); 
+                    if (!s) return '<div class="text-center text-slate-500">Memuat data siswa...</div>';
+                    const p=calculateStudentPoints(currentUser.studentId); 
+                    return `<div class="bg-white p-8 rounded-lg shadow-sm max-w-2xl mx-auto"><h2 class="text-2xl font-bold text-slate-800">Halo, ${s.name}</h2><p class="text-slate-600 mb-6">Berikut rekapitulasi poin Anda.</p><div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center"><div class="p-4 bg-green-100 rounded-lg"><p class="text-sm text-green-700">Poin Prestasi</p><p class="text-3xl font-bold text-green-800">${p.achievement}</p></div><div class="p-4 bg-red-100 rounded-lg"><p class="text-sm text-red-700">Poin Pelanggaran</p><p class="text-3xl font-bold text-red-800">${p.violation}</p></div><div class="p-4 bg-blue-100 rounded-lg"><p class="text-sm text-blue-700">Poin Bersih</p><p class="text-3xl font-bold text-blue-800">${p.net}</p></div></div></div>`; 
+                }
+                const stats=[ {t:'Jumlah Siswa',c:API.getAll('students').length,i:'users',cl:'blue',tr:'data-student'}, {t:'Jumlah Guru',c:API.getAll('teachers').length,i:'contact',cl:'indigo',tr:'data-teacher'}, {t:'Total Pelanggaran',c:API.getAll('violationRecords').length,i:'user-x',cl:'red',tr:'input-pelanggaran'}, {t:'Total Prestasi',c:API.getAll('achievementRecords').length,i:'award',cl:'green',tr:'input-prestasi'} ]; 
+                return `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">${stats.map(s=>`<div class="dashboard-shortcut bg-white p-6 rounded-lg shadow-sm flex items-center space-x-4 transition hover:shadow-md" data-target="${s.tr}"><div class="p-3 rounded-full bg-${s.cl}-100 text-${s.cl}-600"><i data-lucide="${s.i}" class="w-6 h-6"></i></div><div><p class="text-sm text-slate-500">${s.t}</p><p class="text-2xl font-bold text-slate-800">${s.c}</p></div></div>`).join('')}</div>`;
+            },
+            renderRekapPoin: () => {
+                 let sWP=API.getAll('students').map(s=>({...s, points:calculateStudentPoints(s.id).net})).sort((a,b)=>b.points-a.points); 
+                 if(sWP.length===0){return `<div class="bg-white p-6 rounded-lg shadow-sm text-center text-slate-500">Belum ada data siswa.</div>`;} 
+                 const highest = sWP[0]; const lowest = sWP[sWP.length-1];
+                 const summaryHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6"><div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-green-500"><h3 class="text-sm font-medium text-slate-500">POIN TERTINGGI</h3><div class="flex items-center justify-between mt-2"><span class="text-lg font-semibold text-slate-800">${highest.name}</span><span class="text-2xl font-bold text-green-600">${highest.points}</span></div></div><div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-red-500"><h3 class="text-sm font-medium text-slate-500">POIN TERENDAH</h3><div class="flex items-center justify-between mt-2"><span class="text-lg font-semibold text-slate-800">${lowest.name}</span><span class="text-2xl font-bold text-red-600">${lowest.points}</span></div></div></div>`;
+                 const rows=sWP.map(s=>{let bg=''; if(s.id===highest.id&&highest.points>0)bg='bg-green-50'; if(s.id===lowest.id&&lowest.points<highest.points)bg='bg-red-50'; return `<tr class="${bg}"><td class="px-6 py-4">${s.id}</td><td class="px-6 py-4 font-medium">${s.name}</td><td class="px-6 py-4">${API.getById('classes', s.classId)?.name || 'N/A'}</td><td class="px-6 py-4 font-bold text-lg ${s.points>0?'text-green-600':s.points<0?'text-red-600':'text-slate-600'}">${s.points}</td><td class="px-6 py-4 text-center"><button class="ai-analysis-btn inline-flex items-center gap-2 px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700" data-student-id="${s.id}"><i data-lucide="brain-circuit" class="w-4 h-4"></i> Analisis AI</button></td></tr>`;}).join(''); 
+                 return `${summaryHTML}<div class="bg-white p-6 rounded-lg shadow-sm"><h2 class="text-xl font-semibold text-slate-800 mb-6">Peringkat Poin Siswa Keseluruhan</h2><div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-200"><thead><tr class="bg-slate-50"><th class="px-6 py-3 text-left">NIS</th><th class="px-6 py-3 text-left">Nama</th><th class="px-6 py-3 text-left">Kelas</th><th class="px-6 py-3 text-left">Poin Bersih</th><th class="px-6 py-3 text-center">Aksi</th></tr></thead><tbody class="divide-y divide-slate-200">${rows}</tbody></table></div></div>`;
+            },
+            renderLaporanSemester: () => { const classOptions = API.getAll('classes').map(c => `<option value="${c.id}">${c.name}</option>`).join(''); return `<div class="bg-white p-6 rounded-lg shadow-sm"><h2 class="text-xl font-semibold text-slate-800 mb-6">Laporan Poin Semester</h2><div class="flex flex-wrap gap-4 items-end mb-6"> <div class="flex-grow"><label class="block text-sm font-medium text-slate-700">Pilih Kelas</label><select id="report-class" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm">${classOptions}</select></div><div class="flex-grow"><label class="block text-sm font-medium text-slate-700">Pilih Semester</label><select id="report-semester" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select></div><button id="generate-report-btn" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-md hover:bg-blue-700 h-10">Tampilkan</button> </div><div id="report-results" class="text-center text-slate-500 p-4">Pilih kelas dan semester untuk menampilkan laporan.</div></div>`;},
+            renderSettingDisplay: () => { 
+                const settings = API.getById('settings', 'main') || {}; 
+                const localLogo = localStorage.getItem(LOCAL_LOGO_KEY) || settings.logo;
+                return `<div class="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-sm"><h2 class="text-xl font-semibold text-slate-800 mb-6">Pengaturan Tampilan & Logo</h2><div class="flex items-center space-x-6"><img src="${localLogo}" alt="Logo Preview" id="logo-preview" class="w-24 h-24 rounded-lg bg-slate-100"><div> <p class="text-sm text-slate-600 mb-2">Unggah logo baru (JPG, PNG, BMP).</p><input type="file" id="logo-upload" class="hidden" accept=".jpg,.jpeg,.png,.bmp"><button id="select-logo-btn" class="bg-slate-100 text-slate-700 font-semibold py-2 px-4 rounded-md hover:bg-slate-200 text-sm">Pilih File</button><p id="file-name" class="text-xs text-slate-500 mt-2"></p></div></div><button id="save-logo-btn" class="mt-6 w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded-md hover:bg-blue-700">Simpan Logo</button></div>`; 
+            },
+            renderDataTablePage: (config) => {
+                const data = API.getAll(config.module); const headers = config.columns.map(c => `<th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">${c.header}</th>`).join(''); const rows = data.map(item => `<tr class="hover:bg-slate-50">${config.columns.map(c => `<td class="px-6 py-4 whitespace-nowrap text-sm text-slate-700">${c.cell(item)}</td>`).join('')}<td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"><button class="text-blue-600 hover:text-blue-900 mr-4 edit-btn" data-module="${config.id}" data-id="${item.id}"><i data-lucide="edit" class="w-4 h-4 pointer-events-none"></i></button><button class="text-red-600 hover:text-red-900 delete-btn" data-module="${config.id}" data-id="${item.id}"><i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i></button></td></tr>`).join('');
+                return `<div class="bg-white p-6 rounded-lg shadow-sm"><div class="md:flex md:items-center md:justify-between mb-6"><h2 class="text-xl font-semibold text-slate-800">${config.title}</h2><div class="mt-4 md:mt-0 flex items-center gap-2"><input type="file" id="import-file-${config.id}" class="hidden" accept=".xlsx, .xls"><label for="import-file-${config.id}" class="inline-flex items-center px-3 py-2 border border-slate-300 text-sm font-medium rounded-md text-slate-700 bg-white hover:bg-slate-50 cursor-pointer" title="Impor dari Excel"><i data-lucide="upload" class="w-4 h-4"></i></label><button class="export-btn inline-flex items-center px-3 py-2 border border-slate-300 text-sm font-medium rounded-md text-slate-700 bg-white hover:bg-slate-50" data-module="${config.id}" title="Ekspor ke Excel"><i data-lucide="download" class="w-4 h-4"></i></button><button class="add-new-btn inline-flex items-center gap-2 px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700" data-module="${config.id}"><i data-lucide="plus" class="w-4 h-4"></i> Tambah Baru</button></div></div><div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-200"><thead class="bg-slate-50"><tr>${headers}<th class="w-24"></th></tr></thead><tbody class="bg-white divide-y divide-slate-200">${rows.length > 0 ? rows : `<tr><td colspan="${config.columns.length + 1}" class="text-center py-10 text-slate-500">Tidak ada data.</td></tr>`}</tbody></table></div></div>`;
+            }
+        });
+        
+        // --- TABLE & FORM CONFIGS ---
+        Object.assign(tableConfigs, {
+            'data-student': { module: 'students', title: 'Manajemen Data Siswa', columns: [{header:'NIS',cell:i=>i.id},{header:'Nama',cell:i=>i.name},{header:'Kelas',cell:i=>API.getById('classes', i.classId)?.name || 'N/A'}] },
+            'data-teacher': { module: 'teachers', title: 'Manajemen Data Guru', columns: [{header:'NIP',cell:i=>i.id},{header:'Nama',cell:i=>i.name},{header:'Gelar',cell:i=>i.title}] },
+            'data-kelas': { module: 'classes', title: 'Manajemen Data Kelas', columns: [{header:'ID Kelas',cell:i=>i.id},{header:'Nama',cell:i=>i.name},{header:'Jurusan', cell:i=>API.getById('majors', i.majorId)?.name || 'N/A'}, {header:'Wali Kelas',cell:i=>API.getById('teachers', i.homeroomTeacherId)?.name || 'N/A'}] },
+            'data-violation': { module: 'violationTypes', title: 'Manajemen Jenis Pelanggaran', columns: [{header:'ID',cell:i=>i.id},{header:'Nama',cell:i=>i.name},{header:'Poin',cell:i=>`<span class="font-bold text-red-600">${i.points}</span>`}] },
+            'data-achievement': { module: 'achievementTypes', title: 'Manajemen Jenis Prestasi', columns: [{header:'ID',cell:i=>i.id},{header:'Nama',cell:i=>i.name},{header:'Poin',cell:i=>`<span class="font-bold text-green-600">${i.points}</span>`}] },
+            'input-pelanggaran': { module: 'violationRecords', title: 'Manajemen Input Pelanggaran', columns: [{header:'Siswa',cell:i=>API.getById('students', i.studentId)?.name},{header:'Pelanggaran',cell:i=>API.getById('violationTypes', i.violationTypeId)?.name},{header:'Poin', cell: i => `<span class="font-bold text-red-600">${API.getById('violationTypes', i.violationTypeId)?.points || 0}</span>`},{header:'Tanggal',cell:i=>i.date}] },
+            'input-prestasi': { module: 'achievementRecords', title: 'Manajemen Input Prestasi', columns: [{header:'Siswa',cell:i=>API.getById('students', i.studentId)?.name},{header:'Prestasi',cell:i=>API.getById('achievementTypes', i.achievementTypeId)?.name},{header:'Poin', cell: i => `<span class="font-bold text-green-600">${API.getById('achievementTypes', i.achievementTypeId)?.points || 0}</span>`},{header:'Tanggal',cell:i=>i.date}] },
+            'kelola-akun': { module: 'users', title: 'Manajemen Akun User', columns: [{header:'Nama',cell:i=>i.name},{header:'Username',cell:i=>i.username},{header:'Role',cell:i=>i.role}] },
+            'data-academic-year': { module: 'academicYears', title: 'Manajemen Tahun Ajaran', columns: [{header:'Tahun Ajaran',cell:i=>i.name}] },
+            'data-major': { module: 'majors', title: 'Manajemen Jurusan', columns: [{header:'ID Jurusan',cell:i=>i.id},{header:'Nama Jurusan',cell:i=>i.name}] },
+        });
+        Object.keys(tableConfigs).forEach(key => { tableConfigs[key].id = key; });
+        
+        const commonStyles = "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm";
+        
+        tableConfigs['data-student'].formFields = d => `<div><label>NIS</label><input type="text" name="id" value="${d.id||''}" class="${commonStyles}" ${d.id?'readonly':''} required></div><div><label>Nama</label><input type="text" name="name" value="${d.name||''}" class="${commonStyles}" required></div><div><label>Kelas</label><select name="classId" class="${commonStyles}" required>${API.getAll('classes').map(c=>`<option value="${c.id}" ${d.classId===c.id?'selected':''}>${c.name}</option>`).join('')}</select></div>`;
+        tableConfigs['data-teacher'].formFields = d => `<div><label>NIP</label><input type="text" name="id" value="${d.id||''}" class="${commonStyles}" ${d.id?'readonly':''} required></div><div><label>Nama</label><input type="text" name="name" value="${d.name||''}" class="${commonStyles}" required></div><div><label>Gelar</label><input type="text" name="title" value="${d.title||''}" class="${commonStyles}"></div>`;
+        tableConfigs['data-kelas'].formFields = d => `<div><label>ID Kelas</label><input type="text" name="id" value="${d.id||''}" class="${commonStyles}" ${d.id?'readonly':''} required></div><div><label>Nama Kelas</label><input type="text" name="name" value="${d.name||''}" class="${commonStyles}" required></div><div><label>Jurusan</label><select name="majorId" class="${commonStyles}" required>${API.getAll('majors').map(m=>`<option value="${m.id}" ${d.majorId===m.id?'selected':''}>${m.name}</option>`).join('')}</select></div><div><label>Wali Kelas</label><select name="homeroomTeacherId" class="${commonStyles}" required>${API.getAll('teachers').map(t=>`<option value="${t.id}" ${d.homeroomTeacherId===t.id?'selected':''}>${t.name}</option>`).join('')}</select></div>`;
+        tableConfigs['data-violation'].formFields = d => `<div><label>Nama Pelanggaran</label><input type="text" name="name" value="${d.name||''}" class="${commonStyles}" required></div><div><label>Poin (Negatif)</label><input type="number" name="points" min="1" value="${d.points||''}" class="${commonStyles}" required></div>`;
+        tableConfigs['data-achievement'].formFields = d => `<div><label>Nama Prestasi</label><input type="text" name="name" value="${d.name||''}" class="${commonStyles}" required></div><div><label>Poin (Positif)</label><input type="number" name="points" min="1" value="${d.points||''}" class="${commonStyles}" required></div>`;
+        tableConfigs['input-pelanggaran'].formFields = d => `<div><label>Siswa</label><select name="studentId" class="${commonStyles}" required>${API.getAll('students').map(s=>`<option value="${s.id}" ${d.studentId===s.id?'selected':''}>${s.name}</option>`).join('')}</select></div><div><label>Pelanggaran</label><select name="violationTypeId" class="${commonStyles}" required>${API.getAll('violationTypes').map(v=>`<option value="${v.id}" ${d.violationTypeId===v.id?'selected':''}>${v.name} (-${v.points} Poin)</option>`).join('')}</select></div><div><label>Tanggal</label><input type="date" name="date" value="${d.date||new Date().toISOString().slice(0,10)}" class="${commonStyles}" required></div>`;
+        tableConfigs['input-prestasi'].formFields = d => `<div><label>Siswa</label><select name="studentId" class="${commonStyles}" required>${API.getAll('students').map(s=>`<option value="${s.id}" ${d.studentId===s.id?'selected':''}>${s.name}</option>`).join('')}</select></div><div><label>Prestasi</label><select name="achievementTypeId" class="${commonStyles}" required>${API.getAll('achievementTypes').map(a=>`<option value="${a.id}" ${d.achievementTypeId===a.id?'selected':''}>${a.name} (+${a.points} Poin)</option>`).join('')}</select></div><div><label>Tanggal</label><input type="date" name="date" value="${d.date||new Date().toISOString().slice(0,10)}" class="${commonStyles}" required></div>`;
+        tableConfigs['kelola-akun'].formFields = d => `<div><label>Nama</label><input type="text" name="name" value="${d.name||''}" class="${commonStyles}" required></div><div><label>Username</label><input type="text" name="username" value="${d.username||''}" class="${commonStyles}" required></div><div><label>Password</label><input type="password" name="password" class="${commonStyles}" placeholder="${d.id?'Kosongkan jika tidak diubah':''}" ${d.id?'':'required'}></div><div><label>Role</label><select name="role" class="${commonStyles}" required><option value="Admin" ${d.role==='Admin'?'selected':''}>Admin</option><option value="Guru" ${d.role==='Guru'?'selected':''}>Guru</option><option value="Siswa" ${d.role==='Siswa'?'selected':''}>Siswa</option></select></div>`;
+        tableConfigs['data-academic-year'].formFields = d => `<div><label>Tahun Ajaran (Contoh: 2025/2026)</label><input type="text" name="name" value="${d.name||''}" class="${commonStyles}" required pattern="\\d{4}/\\d{4}" title="Format harus TTTT/TTTT, contoh: 2025/2026"></div>`;
+        tableConfigs['data-major'].formFields = d => `<div><label>ID Jurusan (Contoh: IPA)</label><input type="text" name="id" value="${d.id||''}" class="${commonStyles}" ${d.id?'readonly':''} required></div><div><label>Nama Jurusan</label><input type="text" name="name" value="${d.name||''}" class="${commonStyles}" required></div>`;
+
+        // --- GEMINI API ---
+        async function callGeminiAPI(prompt) {
+            const apiKey = ""; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+
+            try {
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) { 
+                    let errorText = `HTTP error! status: ${response.status}`;
+                    try { const errorJson = await response.json(); errorText = errorJson.error?.message || JSON.stringify(errorJson); } catch (e) { errorText = await response.text(); }
+                    console.error("Gemini API Error:", errorText); 
+                    return `Maaf, terjadi kesalahan saat menghubungi AI: ${response.status}`; 
+                }
+                const result = await response.json();
+                return result.candidates?.[0]?.content?.parts?.[0]?.text || "Tidak ada respons dari AI.";
+            } catch (error) {
+                console.error("Fetch/Network Error:", error);
+                return "Gagal terhubung ke layanan AI. Periksa koneksi internet Anda.";
+            }
+        }
+        
+        // --- NAVIGATION & EVENT LISTENERS ---
+        const navigateTo = (targetId) => {
+            currentView = targetId;
+            document.querySelectorAll('.sidebar-link').forEach(l => l.classList.toggle('active', l.dataset.target === targetId));
+            document.querySelectorAll('.content-section').forEach(s => s.classList.toggle('active', s.id === targetId));
+            const link = document.querySelector(`.sidebar-link[data-target="${targetId}"]`);
+            document.getElementById('page-title').textContent = link?.textContent.trim() || 'Dashboard';
+            renderCurrentView();
+        };
+
+        const setupEventListeners = () => {
+            document.getElementById('login-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const { username, password } = Object.fromEntries(new FormData(e.target));
+                const user = (appData.users || []).find(u => u.username === username && u.password === password);
+                if (user) {
+                    localStorage.setItem(LOGGED_IN_USER_KEY, JSON.stringify(user));
+                    currentUser = user;
+                    setupUiForUser();
+                } else {
+                    document.getElementById('login-error').classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('logout-btn').addEventListener('click', () => { localStorage.removeItem(LOGGED_IN_USER_KEY); window.location.reload(); });
+            document.getElementById('confirm-modal-cancel-btn').addEventListener('click', hideConfirmModal);
+            document.getElementById('form-modal-close-btn').addEventListener('click', hideFormModal);
+            document.getElementById('form-modal-cancel-btn').addEventListener('click', hideFormModal);
+            document.getElementById('ai-modal-close-btn').addEventListener('click', hideAiModal);
+
+            document.getElementById('modal-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const config = tableConfigs[currentModuleKey];
+                const data = Object.fromEntries(new FormData(e.target).entries());
+                if (data.points) data.points = Number(data.points);
+                if (config.module === 'academicYears') { data.id = data.name.replace(/\//g, '-'); }
+
+                let result;
+                if (currentEditId) {
+                    result = await API.update(config.module, currentEditId, data);
+                    if(result) showToast('Data berhasil diperbarui.');
+                } else {
+                    result = await API.create(config.module, data);
+                    if(result) showToast('Data berhasil ditambahkan.');
+                }
+                if (result) { hideFormModal(); }
+            });
+            
+            document.body.addEventListener('click', async e => {
+                const navLink = e.target.closest('.sidebar-link, .dashboard-shortcut');
+                if (navLink?.dataset.target) { e.preventDefault(); if(!e.target.closest('[x-data] > button')) navigateTo(navLink.dataset.target); }
+
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                
+                const { module, id, studentId, action } = btn.dataset;
+
+                if (btn.classList.contains('add-new-btn')) if (module) showFormModal(module);
+                if (btn.classList.contains('edit-btn')) if (module && id) showFormModal(module, id);
+                if (btn.classList.contains('delete-btn')) {
+                    if (module && id) {
+                        showConfirmModal('Konfirmasi Hapus', `Anda yakin ingin menghapus data dengan ID: ${id}?`, async () => { 
+                           await API.delete(tableConfigs[module].module, id);
+                           showToast('Data berhasil dihapus.');
+                        });
+                    }
+                }
+                
+                if (btn.id === 'sidebar-toggle-btn' || e.target.closest('#sidebar-overlay')) {
+                    document.getElementById('sidebar').classList.toggle('-translate-x-full');
+                    document.getElementById('sidebar-overlay').classList.toggle('hidden');
+                }
+
+                if (btn.id === 'select-logo-btn') document.getElementById('logo-upload').click();
+                if (btn.id === 'save-logo-btn') {
+                    const previewSrc = document.getElementById('logo-preview').src;
+                    if (previewSrc && !previewSrc.startsWith('https://placehold.co')) {
+                        localStorage.setItem(LOCAL_LOGO_KEY, previewSrc);
+                        updateHeaderAndLogo();
+                        showToast('Logo berhasil disimpan secara lokal di perangkat ini.');
+                    } else { showToast('Silakan pilih file logo baru terlebih dahulu.', true); }
+                }
+
+                try {
+                    if (btn.classList.contains('ai-analysis-btn')) {
+                        if (studentId) await handleAiAnalysis(studentId);
+                    }
+                    if (action) {
+                        const studentIdForAction = document.getElementById('ai-modal-body').dataset.studentId;
+                        if(studentIdForAction) await handleAiAction(studentIdForAction, action);
+                    }
+                } catch (error) {
+                    console.error("AI Action Failed:", error);
+                    showToast("Terjadi kesalahan saat menjalankan fungsi AI.", true);
+                }
+            });
+
+            document.body.addEventListener('change', e => {
+                if (e.target.id.startsWith('import-file-')) { handleImport(e.target.id.replace('import-file-', ''), e.target.files[0]); e.target.value = ''; }
+                if (e.target.id === 'logo-upload') { const file = e.target.files[0]; if (!file || !['image/jpeg', 'image/png', 'image/bmp'].includes(file.type)) { showToast('Format file tidak valid.', true); return; } const reader = new FileReader(); reader.onload = (ev) => { document.getElementById('logo-preview').src = ev.target.result; document.getElementById('file-name').textContent = file.name; }; reader.readAsDataURL(file); }
+                if (e.target.id === 'header-academic-year-select') { API.update('settings', 'main', { activeAcademicYear: e.target.value }); showToast(`Tahun ajaran aktif diubah.`); }
+            });
+        };
+        
+        async function handleAiAnalysis(studentId) {
+            const student = API.getById('students', studentId);
+            if (!student) return;
+
+            const aiModalBody = document.getElementById('ai-modal-body');
+            aiModalBody.dataset.studentId = studentId;
+            aiModalBody.innerHTML = `<div class="p-4 border rounded-lg bg-slate-50 mb-4"><h4 class="font-semibold text-lg text-slate-800">${student.name}</h4><p class="text-sm text-slate-600">${API.getById('classes', student.classId)?.name || ''}</p></div><h5 class="font-semibold text-slate-700 mb-2">Analisis Perilaku Awal</h5><div id="ai-analysis-result" class="p-4 border rounded-lg text-sm text-slate-700 bg-slate-100 min-h-[100px]"><div class="space-y-2"><div class="h-4 w-full skeleton-loader"></div><div class="h-4 w-3/4 skeleton-loader"></div><div class="h-4 w-1/2 skeleton-loader"></div></div></div><div id="ai-action-panel" class="mt-4"></div>`;
+            showAiModal();
+            lucide.createIcons();
+            
+            const points = calculateStudentPoints(studentId);
+            const violations = API.getAll('violationRecords').filter(r => r.studentId === studentId).map(r => `- ${API.getById('violationTypes', r.violationTypeId)?.name || 'N/A'}`).join('\n');
+            const achievements = API.getAll('achievementRecords').filter(r => r.studentId === studentId).map(r => `- ${API.getById('achievementTypes', r.achievementTypeId)?.name || 'N/A'}`).join('\n');
+            const prompt = `Anda adalah seorang konselor sekolah yang bijaksana di MAS PPIQ Ciomas. Berikan analisis singkat (maksimal 3 kalimat) mengenai tren perilaku siswa berikut dan berikan satu saran konkret yang membangun. Nama Siswa: ${student.name}, Kelas: ${API.getById('classes', student.classId)?.name}, Total Poin Bersih: ${points.net}, Riwayat Prestasi:\n${achievements || 'Tidak ada'}\nRiwayat Pelanggaran:\n${violations || 'Tidak ada'}\nGunakan bahasa Indonesia yang formal namun empatik.`;
+            
+            const analysis = await callGeminiAPI(prompt);
+            document.getElementById('ai-analysis-result').innerText = analysis;
+
+            const actionPanel = document.getElementById('ai-action-panel');
+            let buttonsHTML = '<h5 class="font-semibold text-slate-700 mb-2 mt-6">Tindak Lanjut Otomatis</h5><div class="flex gap-4">';
+            if (points.net > 20) { buttonsHTML += `<button data-action="apresiasi" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700">✨ Buat Draf Apresiasi</button>`; }
+            if (points.net < 0) { buttonsHTML += `<button data-action="peringatan" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">✨ Buat Draf Surat Peringatan</button>`; }
+            buttonsHTML += '</div><div id="ai-action-result" class="mt-4"></div>';
+            actionPanel.innerHTML = buttonsHTML;
+            lucide.createIcons();
+        }
+
+        async function handleAiAction(studentId, action) {
+            const student = API.getById('students', studentId);
+            if (!student) return;
+
+            const resultContainer = document.getElementById('ai-action-result');
+            resultContainer.innerHTML = `<div class="p-4 border rounded-lg bg-slate-100 min-h-[200px]"><div class="h-4 w-full skeleton-loader"></div></div>`;
+            
+            const points = calculateStudentPoints(studentId);
+            let prompt = '';
+
+            if (action === 'peringatan') {
+                const violations = API.getAll('violationRecords').filter(r => r.studentId === studentId).map(r => `- ${API.getById('violationTypes', r.violationTypeId)?.name || 'N/A'} (pada ${r.date})`).join('\n');
+                prompt = `Anda adalah Kepala Sekolah MAS PPIQ Ciomas. Buatkan draf Surat Peringatan Pertama yang formal, tegas, namun mendidik untuk orang tua/wali dari siswa berikut. Sebutkan total poin pelanggaran dan daftar pelanggarannya. Akhiri dengan ajakan untuk bertemu dan berdiskusi demi kebaikan siswa. Nama Siswa: ${student.name}, Kelas: ${API.getById('classes', student.classId)?.name}, Total Poin Pelanggaran: ${points.violation}. Detail Pelanggaran:\n${violations}\nGunakan format surat resmi sederhana dalam bahasa Indonesia.`;
+            } else if (action === 'apresiasi') {
+                 const achievements = API.getAll('achievementRecords').filter(r => r.studentId === studentId).map(r => `- ${API.getById('achievementTypes', r.achievementTypeId)?.name || 'N/A'} (pada ${r.date})`).join('\n');
+                 prompt = `Anda adalah Wali Kelas di MAS PPIQ Ciomas. Buatkan sebuah pesan apresiasi yang hangat dan memotivasi untuk orang tua/wali dari siswa berprestasi berikut. Sebutkan total poin prestasinya dan pencapaian yang telah diraih. Akhiri dengan harapan agar prestasi ini dapat terus dipertahankan. Nama Siswa: ${student.name}, Kelas: ${API.getById('classes', student.classId)?.name}, Total Poin Prestasi: ${points.achievement}. Detail Prestasi:\n${achievements}\nGunakan format pesan singkat yang bisa dikirim melalui WhatsApp atau surat, dalam bahasa Indonesia.`;
+            }
+            
+            const result = await callGeminiAPI(prompt);
+            resultContainer.innerHTML = `<textarea readonly class="w-full h-64 p-2 border rounded-md bg-slate-50 text-sm font-mono">${result}</textarea><button onclick="this.previousElementSibling.select(); document.execCommand('copy');" class="mt-2 text-sm text-blue-600 hover:underline">Salin Teks</button>`;
+        }
+        
+        async function main() {
+            const firebaseConfig = typeof __firebase_config !== 'config' ? JSON.parse(__firebase_config) : { apiKey: "AIzaSyAKrvD0AFxAgS_WzmNNJTrm9o8BqDpvKB8", authDomain: "epoint-4c094.firebaseapp.com", projectId: "epoint-4c094" };
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            const dataRootPath = `artifacts/${appId}/public/data`;
+            
+            API = {
+                getAll: (c) => appData[c] || [],
+                getById: (c, id) => (appData[c] || []).find(item => item.id === id),
+                create: async (c, data) => { 
+                    try {
+                        const isIdRequired = !['violationTypes', 'achievementTypes', 'violationRecords', 'achievementRecords', 'users'].includes(c);
+                        const newId = isIdRequired ? data.id : doc(collection(db, "dummy")).id;
+                        
+                        if(isIdRequired && (!data.id || (await getDoc(doc(db, `${dataRootPath}/${c}`, data.id))).exists())) {
+                            showToast(`Error: ID '${data.id}' sudah ada atau kosong.`, true); return null;
+                        }
+                        
+                        const docRef = doc(db, `${dataRootPath}/${c}`, newId);
+                        await setDoc(docRef, {...data, id: newId });
+                        return { ...data, id: newId };
+                    } catch (e) { console.error("Create Error:", e); showToast("Gagal membuat data.", true); return null; }
+                },
+                update: async (c, id, data) => { try { const docRef = doc(db, `${dataRootPath}/${c}`, id); await updateDoc(docRef, data); return { id, ...data }; } catch (e) { console.error("Update Error:", e); showToast("Gagal memperbarui data.", true); return null; } },
+                delete: async (c, id) => { try { await deleteDoc(doc(db, `${dataRootPath}/${c}`, id)); return true; } catch (e) { console.error("Delete Error:", e); showToast("Gagal menghapus data.", true); return false; } },
+            };
+            
+            try {
+                const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                if (token) { await signInWithCustomToken(auth, token); } 
+                else { await signInAnonymously(auth); }
+            } catch (e) { console.error("Authentication failed:", e); }
+
+            const usersSnap = await getDocs(collection(db, `${dataRootPath}/users`));
+            if (usersSnap.empty) {
+                isDataSeeding = true;
+                const loginBtn = document.getElementById('login-submit-btn');
+                loginBtn.textContent = "Menyiapkan Database Awal...";
+                showToast("Database kosong, mengisi data awal...");
+                const defaultData = getDefaultData();
+                const batch = writeBatch(db);
+                for (const colName in defaultData) {
+                    defaultData[colName].forEach(item => {
+                        const docRef = doc(db, `${dataRootPath}/${colName}`, item.id);
+                        batch.set(docRef, item);
+                    });
+                }
+                await batch.commit();
+                isDataSeeding = false;
+                showToast("Database siap.");
+            }
+
+            // Await for users collection to be ready before enabling login
+            await new Promise(resolve => {
+                const q = query(collection(db, `${dataRootPath}/users`));
+                const unsubscribe = onSnapshot(q, (querySnapshot) => {
+                    appData['users'] = querySnapshot.docs.map(d => ({...d.data(), id: d.id}));
+                    if (!querySnapshot.empty) {
+                        resolve();
+                        unsubscribe(); // Stop listening after the first fetch for this specific purpose
+                    }
+                });
+            });
+
+            // Now enable login button
+            const loginBtn = document.getElementById('login-submit-btn');
+            loginBtn.disabled = false;
+            loginBtn.textContent = "Login";
+
+            // Start syncing other collections in the background
+            const collectionsToSync = Object.keys(getDefaultData()).filter(c => c !== 'users');
+            collectionsToSync.forEach(colName => {
+                const q = query(collection(db, `${dataRootPath}/${colName}`));
+                collectionListeners[colName] = onSnapshot(q, (querySnapshot) => {
+                    appData[colName] = querySnapshot.docs.map(d => ({...d.data(), id: d.id}));
+                    if(currentUser){
+                        if(colName === 'settings') updateHeaderAndLogo();
+                        if(colName === 'academicYears' && currentUser.role === 'Admin') updateHeaderAcademicYearSelector();
+                        renderCurrentView();
+                    }
+                });
+            });
+            
+            const userJson = localStorage.getItem(LOGGED_IN_USER_KEY);
+            if (userJson) {
+                currentUser = JSON.parse(userJson);
+                setupUiForUser();
+            } else {
+                document.getElementById('login-container-wrapper').classList.remove('hidden');
+            }
+            setupEventListeners();
+        }
+
+        function setupUiForUser() {
+            document.getElementById('login-container-wrapper').classList.add('hidden');
+            document.getElementById('app-container').classList.remove('hidden');
+            
+            const userRole = currentUser.role;
+            document.getElementById('user-name').textContent = currentUser.name;
+            document.getElementById('user-role').textContent = userRole;
+            document.getElementById('user-avatar').src = `https://placehold.co/40x40/7e22ce/ffffff?text=${currentUser.name.charAt(0).toUpperCase()}`;
+            document.querySelectorAll('#sidebar-nav [data-roles]').forEach(el => { el.style.display = el.dataset.roles.includes(userRole) ? '' : 'none'; });
+            
+            updateHeaderAndLogo();
+            if(userRole === 'Admin') updateHeaderAcademicYearSelector();
+            navigateTo('dashboard');
+        }
+
+        function updateHeaderAndLogo(){
+            const settings = API.getById('settings', 'main');
+            const localLogo = localStorage.getItem(LOCAL_LOGO_KEY);
+            const logoToUse = localLogo || (settings ? settings.logo : 'https://placehold.co/80x80/3b82f6/ffffff?text=MAS');
+            
+            document.querySelectorAll('#sidebar-logo, #login-logo').forEach(el => el.src = logoToUse);
+            
+            if(!settings) return;
+            const activeYearDoc = API.getById('academicYears', settings.activeAcademicYear);
+            const activeYearName = activeYearDoc ? activeYearDoc.name : (settings.activeAcademicYear || '').replace(/-/g, '/');
+            const displaySpan = document.getElementById('header-academic-year-display').querySelector('span');
+            if(displaySpan) displaySpan.textContent = activeYearName;
+        }
+
+        function updateHeaderAcademicYearSelector() {
+            const selector = document.getElementById('header-academic-year-select');
+            const settings = API.getById('settings', 'main');
+            if(selector && settings) {
+                selector.innerHTML = (appData.academicYears || []).map(y => `<option value="${y.id}" ${settings.activeAcademicYear === y.id ? 'selected' : ''}>${y.name}</option>`).join('');
+                document.getElementById('header-academic-year-selector-container').style.display = 'flex';
+                document.getElementById('header-academic-year-display').style.display = 'none';
+            }
+        }
+
+        main();
+    </script>
+</body>
+</html>
+
